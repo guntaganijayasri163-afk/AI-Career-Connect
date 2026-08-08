@@ -1,0 +1,37 @@
+# ============================================
+# AI Career Connect — Python Dependencies
+# ============================================
+# Install with: pip install -r requirements.txt
+# ============================================
+
+# --- Core Framework ---
+Flask==3.1.1
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+Flask-Bcrypt==1.0.1
+Flask-WTF==1.2.2
+
+# --- Database ---
+# SQLite is built into Python — no extra package needed.
+# SQLAlchemy is pulled in by Flask-SQLAlchemy.
+
+# --- AI / LLM ---
+mistralai==1.6.0
+
+# --- Speech ---
+gTTS==2.5.4
+SpeechRecognition==3.14.1
+# PyAudio is optional (only needed for server microphone input; browser handles mic input via Web Speech API)
+# PyAudio==0.2.14
+
+# --- Resume Parsing ---
+PyPDF2==3.0.1
+python-docx==1.1.2
+
+# --- Environment & Utilities ---
+python-dotenv==1.1.0
+Werkzeug==3.1.3
+
+# --- Testing ---
+pytest==8.3.5
+pytest-flask==1.3.0

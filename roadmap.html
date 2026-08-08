@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Career Roadmap — AI Career Connect{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="fas fa-road"></i> Career Roadmap Generator</h1>
+        <p>Get a personalized roadmap to achieve your career goals.</p>
+    </div>
+
+    <!-- Roadmap Form -->
+    <div class="form-card">
+        <form id="roadmapForm">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="currentRole">
+                        <i class="fas fa-user"></i> Current Role
+                    </label>
+                    <input type="text" id="currentRole" placeholder="e.g., Junior Developer, Student">
+                </div>
+                <div class="form-group">
+                    <label for="targetRole">
+                        <i class="fas fa-bullseye"></i> Target Role *
+                    </label>
+                    <input type="text" id="targetRole" placeholder="e.g., Senior Data Scientist" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="skills">
+                    <i class="fas fa-tools"></i> Current Skills
+                </label>
+                <textarea id="skills" rows="2" placeholder="e.g., Python, SQL, Machine Learning basics, Excel"></textarea>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="experienceYears">
+                        <i class="fas fa-clock"></i> Years of Experience
+                    </label>
+                    <select id="experienceYears">
+                        <option value="0">Fresher (0 years)</option>
+                        <option value="1">1 year</option>
+                        <option value="2">2 years</option>
+                        <option value="3">3 years</option>
+                        <option value="5">5 years</option>
+                        <option value="7">7+ years</option>
+                        <option value="10">10+ years</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="timeline">
+                        <i class="fas fa-calendar-alt"></i> Desired Timeline
+                    </label>
+                    <select id="timeline">
+                        <option value="3 months">3 Months</option>
+                        <option value="6 months">6 Months</option>
+                        <option value="12 months" selected>12 Months</option>
+                        <option value="18 months">18 Months</option>
+                        <option value="24 months">24 Months</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="generateRoadmapBtn">
+                <i class="fas fa-map-marked-alt"></i> Generate Roadmap
+            </button>
+        </form>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading-card hidden" id="loadingCard">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+        </div>
+        <p>Crafting your personalized career roadmap...</p>
+    </div>
+
+    <!-- Roadmap Result -->
+    <div class="result-card hidden" id="resultCard">
+        <div class="result-header">
+            <h3><i class="fas fa-map"></i> Your Career Roadmap</h3>
+            <button class="btn btn-sm btn-accent" id="ttsReadBtn" title="Read aloud">
+                <i class="fas fa-volume-up"></i> Read Aloud
+            </button>
+        </div>
+        <div class="result-content roadmap-content" id="resultContent">
+            <!-- Roadmap will be rendered here -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('roadmapForm');
+    const generateBtn = document.getElementById('generateRoadmapBtn');
+    const loadingCard = document.getElementById('loadingCard');
+    const resultCard = document.getElementById('resultCard');
+    const resultContent = document.getElementById('resultContent');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const targetRole = document.getElementById('targetRole').value.trim();
+        if (!targetRole) return;
+
+        generateBtn.disabled = true;
+        loadingCard.classList.remove('hidden');
+        resultCard.classList.add('hidden');
+
+        try {
+            const res = await fetch('/roadmap/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    current_role: document.getElementById('currentRole').value.trim(),
+                    target_role: targetRole,
+                    skills: document.getElementById('skills').value.trim(),
+                    experience_years: parseInt(document.getElementById('experienceYears').value),
+                    timeline: document.getElementById('timeline').value,
+                }),
+            });
+
+            const data = await res.json();
+
+            if (data.success) {
+                resultContent.innerHTML = data.roadmap.replace(/\n/g, '<br>');
+                resultCard.classList.remove('hidden');
+                resultCard.scrollIntoView({ behavior: 'smooth' });
+            } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+            }
+        } catch (err) {
+            alert('Failed to generate roadmap: ' + err.message);
+        } finally {
+            generateBtn.disabled = false;
+            loadingCard.classList.add('hidden');
+        }
+    });
+
+    // Text-to-Speech
+    document.getElementById('ttsReadBtn').addEventListener('click', () => {
+        const text = resultContent.innerText;
+        if (text && window.speechSynthesis) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.9;
+            window.speechSynthesis.speak(utterance);
+        }
+    });
+});
+</script>
+{% endblock %}

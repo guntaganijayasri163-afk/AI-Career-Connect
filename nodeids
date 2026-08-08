@@ -1,0 +1,9 @@
+[
+  "tests/test_auth.py::test_login_logout",
+  "tests/test_auth.py::test_login_page",
+  "tests/test_auth.py::test_register_page",
+  "tests/test_auth.py::test_successful_registration",
+  "tests/test_chat.py::test_chat_access_requires_login",
+  "tests/test_chat.py::test_chat_page_authenticated",
+  "tests/test_services.py::test_resume_score_extraction"
+]

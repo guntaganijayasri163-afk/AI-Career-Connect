@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Interview Prep — AI Career Connect{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="fas fa-user-tie"></i> Interview Question Generator</h1>
+        <p>Generate role-specific interview questions to ace your next interview.</p>
+    </div>
+
+    <!-- Generation Form -->
+    <div class="form-card">
+        <form id="interviewForm">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="jobRole">
+                        <i class="fas fa-briefcase"></i> Job Role *
+                    </label>
+                    <input type="text" id="jobRole" placeholder="e.g., Python Developer, Data Analyst" required>
+                </div>
+                <div class="form-group">
+                    <label for="experienceLevel">
+                        <i class="fas fa-layer-group"></i> Experience Level
+                    </label>
+                    <select id="experienceLevel">
+                        <option value="junior">Junior (0-2 years)</option>
+                        <option value="mid" selected>Mid-Level (2-5 years)</option>
+                        <option value="senior">Senior (5+ years)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="domain">
+                        <i class="fas fa-industry"></i> Domain / Industry
+                    </label>
+                    <input type="text" id="domain" placeholder="e.g., FinTech, Healthcare, E-commerce">
+                </div>
+                <div class="form-group">
+                    <label for="numQuestions">
+                        <i class="fas fa-list-ol"></i> Number of Questions
+                    </label>
+                    <select id="numQuestions">
+                        <option value="5">5 Questions</option>
+                        <option value="10" selected>10 Questions</option>
+                        <option value="15">15 Questions</option>
+                        <option value="20">20 Questions</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="generateBtn">
+                <i class="fas fa-magic"></i> Generate Questions
+            </button>
+        </form>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div class="loading-card hidden" id="loadingCard">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+        </div>
+        <p>Generating interview questions with AI...</p>
+    </div>
+
+    <!-- Results -->
+    <div class="result-card hidden" id="resultCard">
+        <div class="result-header">
+            <h3><i class="fas fa-clipboard-list"></i> Interview Questions</h3>
+            <button class="btn btn-sm btn-accent" id="ttsReadBtn" title="Read aloud">
+                <i class="fas fa-volume-up"></i> Read Aloud
+            </button>
+        </div>
+        <div class="result-content" id="resultContent">
+            <!-- Questions will be rendered here -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('interviewForm');
+    const generateBtn = document.getElementById('generateBtn');
+    const loadingCard = document.getElementById('loadingCard');
+    const resultCard = document.getElementById('resultCard');
+    const resultContent = document.getElementById('resultContent');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const jobRole = document.getElementById('jobRole').value.trim();
+        if (!jobRole) return;
+
+        // Show loading
+        generateBtn.disabled = true;
+        loadingCard.classList.remove('hidden');
+        resultCard.classList.add('hidden');
+
+        try {
+            const res = await fetch('/interview/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    job_role: jobRole,
+                    experience_level: document.getElementById('experienceLevel').value,
+                    domain: document.getElementById('domain').value.trim(),
+                    num_questions: parseInt(document.getElementById('numQuestions').value),
+                }),
+            });
+
+            const data = await res.json();
+
+            if (data.success) {
+                resultContent.innerHTML = data.questions.replace(/\n/g, '<br>');
+                resultCard.classList.remove('hidden');
+                resultCard.scrollIntoView({ behavior: 'smooth' });
+            } else {
+                alert('Error: ' + (data.error || 'Unknown error'));
+            }
+        } catch (err) {
+            alert('Failed to generate questions: ' + err.message);
+        } finally {
+            generateBtn.disabled = false;
+            loadingCard.classList.add('hidden');
+        }
+    });
+
+    // Text-to-Speech for results
+    document.getElementById('ttsReadBtn').addEventListener('click', () => {
+        const text = resultContent.innerText;
+        if (text && window.speechSynthesis) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.9;
+            window.speechSynthesis.speak(utterance);
+        }
+    });
+});
+</script>
+{% endblock %}

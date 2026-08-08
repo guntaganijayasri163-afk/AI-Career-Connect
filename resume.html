@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Resume Analyzer — AI Career Connect{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="fas fa-file-alt"></i> Resume Analyzer</h1>
+        <p>Upload your resume and get AI-powered feedback and improvement suggestions.</p>
+    </div>
+
+    <!-- Upload Section -->
+    <div class="upload-card" id="uploadCard">
+        <div class="upload-zone" id="uploadZone">
+            <i class="fas fa-cloud-upload-alt"></i>
+            <h3>Drag & Drop your resume</h3>
+            <p>or click to browse files</p>
+            <p class="upload-hint">Supported formats: PDF, DOCX, DOC, TXT (Max 16MB)</p>
+            <input type="file" id="resumeInput" accept=".pdf,.docx,.doc,.txt" hidden>
+        </div>
+        <div class="upload-progress hidden" id="uploadProgress">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p id="uploadStatus">Uploading...</p>
+        </div>
+    </div>
+
+    <!-- Analysis Result -->
+    <div class="analysis-card hidden" id="analysisCard">
+        <div class="analysis-header">
+            <h3><i class="fas fa-chart-line"></i> Analysis Results</h3>
+            <div class="score-badge" id="scoreBadge">
+                <span id="scoreValue">0</span>
+                <span class="score-label">/100</span>
+            </div>
+        </div>
+        <div class="analysis-content" id="analysisContent">
+            <!-- AI analysis will be rendered here -->
+        </div>
+    </div>
+
+    <!-- Previous Resumes -->
+    {% if resumes %}
+    <div class="history-card">
+        <h3><i class="fas fa-history"></i> Previous Resumes</h3>
+        <div class="resume-list">
+            {% for resume in resumes %}
+            <div class="resume-item" data-id="{{ resume.id }}">
+                <div class="resume-info">
+                    <i class="fas fa-file-pdf"></i>
+                    <div>
+                        <span class="resume-name">{{ resume.original_filename }}</span>
+                        <span class="resume-date">{{ resume.created_at.strftime('%b %d, %Y') }}</span>
+                    </div>
+                </div>
+                <div class="resume-actions">
+                    {% if resume.score %}
+                    <span class="score-pill">Score: {{ resume.score }}/100</span>
+                    {% endif %}
+                    <button class="btn btn-sm btn-primary analyze-btn" data-id="{{ resume.id }}">
+                        {% if resume.ai_analysis %}Re-analyze{% else %}Analyze{% endif %}
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadZone = document.getElementById('uploadZone');
+    const resumeInput = document.getElementById('resumeInput');
+    const uploadProgress = document.getElementById('uploadProgress');
+    const progressFill = document.getElementById('progressFill');
+    const uploadStatus = document.getElementById('uploadStatus');
+    const analysisCard = document.getElementById('analysisCard');
+    const analysisContent = document.getElementById('analysisContent');
+    const scoreValue = document.getElementById('scoreValue');
+    const scoreBadge = document.getElementById('scoreBadge');
+
+    // Click to upload
+    uploadZone.addEventListener('click', () => resumeInput.click());
+
+    // Drag & drop
+    uploadZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadZone.classList.add('drag-over');
+    });
+    uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+    uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove('drag-over');
+        if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+
+    // File input change
+    resumeInput.addEventListener('change', (e) => {
+        if (e.target.files.length) handleFile(e.target.files[0]);
+    });
+
+    async function handleFile(file) {
+        // Show progress
+        uploadProgress.classList.remove('hidden');
+        progressFill.style.width = '30%';
+        uploadStatus.textContent = 'Uploading...';
+
+        // Upload file
+        const formData = new FormData();
+        formData.append('resume', file);
+
+        try {
+            const uploadRes = await fetch('/resume/upload', { method: 'POST', body: formData });
+            const uploadData = await uploadRes.json();
+
+            if (!uploadData.success) {
+                throw new Error(uploadData.error || 'Upload failed');
+            }
+
+            progressFill.style.width = '60%';
+            uploadStatus.textContent = 'Analyzing with AI...';
+
+            // Analyze
+            const analyzeRes = await fetch(`/resume/analyze/${uploadData.resume_id}`, { method: 'POST' });
+            const analyzeData = await analyzeRes.json();
+
+            progressFill.style.width = '100%';
+            uploadStatus.textContent = 'Analysis complete!';
+
+            if (analyzeData.success) {
+                // Show results
+                analysisCard.classList.remove('hidden');
+                analysisContent.innerHTML = analyzeData.analysis.replace(/\n/g, '<br>');
+                scoreValue.textContent = analyzeData.score;
+
+                // Color the score badge
+                if (analyzeData.score >= 80) scoreBadge.className = 'score-badge score-high';
+                else if (analyzeData.score >= 60) scoreBadge.className = 'score-badge score-mid';
+                else scoreBadge.className = 'score-badge score-low';
+            }
+        } catch (err) {
+            uploadStatus.textContent = `Error: ${err.message}`;
+            progressFill.style.background = '#ef4444';
+        }
+    }
+
+    // Re-analyze buttons
+    document.querySelectorAll('.analyze-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const id = btn.dataset.id;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+
+            try {
+                const res = await fetch(`/resume/analyze/${id}`, { method: 'POST' });
+                const data = await res.json();
+
+                if (data.success) {
+                    analysisCard.classList.remove('hidden');
+                    analysisContent.innerHTML = data.analysis.replace(/\n/g, '<br>');
+                    scoreValue.textContent = data.score;
+                    analysisCard.scrollIntoView({ behavior: 'smooth' });
+                }
+            } catch (err) {
+                alert('Analysis failed: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Re-analyze';
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

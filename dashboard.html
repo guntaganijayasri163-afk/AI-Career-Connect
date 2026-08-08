@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — AI Career Connect{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <div class="dashboard-header">
+        <div>
+            <h1><i class="fas fa-chart-pie"></i> Dashboard</h1>
+            <p class="dashboard-subtitle">Welcome back, <strong>{{ current_user.username }}</strong>! Here's your career journey overview.</p>
+        </div>
+        <div class="dashboard-date">
+            <i class="fas fa-calendar"></i>
+            <span id="currentDate"></span>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid" id="statsGrid">
+        <div class="stat-card stat-card-purple">
+            <div class="stat-icon"><i class="fas fa-comments"></i></div>
+            <div class="stat-info">
+                <h3 id="totalConversations">0</h3>
+                <p>Total Conversations</p>
+            </div>
+        </div>
+        <div class="stat-card stat-card-blue">
+            <div class="stat-icon"><i class="fas fa-envelope"></i></div>
+            <div class="stat-info">
+                <h3 id="totalMessages">0</h3>
+                <p>Messages Exchanged</p>
+            </div>
+        </div>
+        <div class="stat-card stat-card-green">
+            <div class="stat-icon"><i class="fas fa-file-alt"></i></div>
+            <div class="stat-info">
+                <h3 id="resumeCount">0</h3>
+                <p>Resumes Analyzed</p>
+            </div>
+        </div>
+        <div class="stat-card stat-card-orange">
+            <div class="stat-icon"><i class="fas fa-user-tie"></i></div>
+            <div class="stat-info">
+                <h3 id="interviewCount">0</h3>
+                <p>Interview Preps</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <h3><i class="fas fa-chart-doughnut"></i> Feature Usage</h3>
+            <div class="chart-wrapper">
+                <canvas id="featureChart"></canvas>
+            </div>
+        </div>
+        <div class="chart-card">
+            <h3><i class="fas fa-chart-bar"></i> Resume Scores</h3>
+            <div class="chart-wrapper">
+                <canvas id="resumeScoreChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="activity-card">
+        <h3><i class="fas fa-clock"></i> Recent Activity</h3>
+        <div class="activity-list" id="activityList">
+            <div class="activity-empty">
+                <i class="fas fa-inbox"></i>
+                <p>No recent activity. Start chatting with your AI assistant!</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <h3><i class="fas fa-bolt"></i> Quick Actions</h3>
+        <div class="actions-grid">
+            <a href="{{ url_for('chat.index') }}" class="action-card">
+                <i class="fas fa-comments"></i>
+                <span>Start Chat</span>
+            </a>
+            <a href="{{ url_for('resume.index') }}" class="action-card">
+                <i class="fas fa-file-upload"></i>
+                <span>Upload Resume</span>
+            </a>
+            <a href="{{ url_for('interview.index') }}" class="action-card">
+                <i class="fas fa-question-circle"></i>
+                <span>Practice Interview</span>
+            </a>
+            <a href="{{ url_for('roadmap.index') }}" class="action-card">
+                <i class="fas fa-map-signs"></i>
+                <span>Plan Career</span>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}
